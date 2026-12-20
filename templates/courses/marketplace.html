@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Marketplace — CourseMarket{% endblock %}
+{% block extra_head %}
+<style>
+  .filter-bar { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 0.75rem; align-items: end; }
+  .course-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.25rem; }
+  .course-card { display: flex; flex-direction: column; justify-content: space-between; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05); }
+  .course-meta { font-size: 0.82rem; color: var(--muted); margin-bottom: 0.5rem; display: flex; justify-content: space-between; }
+  .course-price { font-size: 1.25rem; font-weight: 700; color: var(--text); }
+  .tag-pill { display: inline-block; background: #f1f5f9; color: #334155; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.75rem; margin-right: 0.25rem; }
+  @media (max-width: 768px) { .filter-bar { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1 style="margin:0 0 1rem;">Course Marketplace</h1>
+  <form method="get" class="filter-bar">
+    <div>
+      <label for="search">Search</label>
+      <input id="search" type="text" name="search" value="{{ search_q }}" placeholder="Search Django, PostgreSQL, Celery...">
+    </div>
+    <div>
+      <label for="category">Category</label>
+      <select id="category" name="category">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat.slug }}" {% if selected_category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="max_price">Max Price ($)</label>
+      <input id="max_price" type="number" step="0.01" name="max_price" value="{{ max_price }}" placeholder="e.g. 50">
+    </div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+  </form>
+</div>
+
+<div class="course-grid">
+  {% for course in courses %}
+    <div class="course-card">
+      <div>
+        <div class="course-meta">
+          <span>{{ course.category.name }}</span>
+          {% if course.id in enrolled_ids %}
+            <span class="badge badge-published">Enrolled</span>
+          {% endif %}
+        </div>
+        <h3 style="margin:0 0 0.4rem;">
+          <a href="{% url 'marketplace-detail' course.slug %}" style="color:var(--text); text-decoration:none;">{{ course.title }}</a>
+        </h3>
+        <p style="color:var(--muted); font-size:0.9rem; margin:0 0 0.75rem;">{{ course.subtitle|default:course.description|truncatewords:18 }}</p>
+        <div style="margin-bottom:0.75rem;">
+          {% for tag in course.tags.all %}
+            <span class="tag-pill">#{{ tag.name }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem; font-size:0.85rem; color:var(--muted);">
+          <span>By {{ course.instructor.username }}</span>
+          <span>★ {{ course.average_rating|floatformat:1 }} ({{ course.reviews_count }}) · {{ course.enrollments_count }} students</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="course-price">${{ course.price }}</span>
+          <a class="btn btn-primary" href="{% url 'marketplace-detail' course.slug %}">
+            {% if course.id in enrolled_ids %}Open Course{% else %}View &amp; Enrol{% endif %}
+          </a>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="card"><p>No published courses match your filters.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}
+

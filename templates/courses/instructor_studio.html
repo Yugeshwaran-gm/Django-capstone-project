@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Instructor Studio — CourseMarket{% endblock %}
+{% block content %}
+<div class="card">
+  <h1 style="margin:0 0 0.5rem;">Instructor Studio</h1>
+  <p style="color:var(--muted); margin:0;">Author draft courses, add ordered lessons, and submit courses for staff moderation.</p>
+</div>
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:1.5rem;">
+  <div class="card">
+    <h2 style="margin-top:0;">Create Draft Course</h2>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create_course">
+      <div style="margin-bottom:0.75rem;">
+        <label for="c-title">Title</label>
+        <input id="c-title" type="text" name="title" required>
+      </div>
+      <div style="margin-bottom:0.75rem;">
+        <label for="c-subtitle">Subtitle</label>
+        <input id="c-subtitle" type="text" name="subtitle">
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
+        <div>
+          <label for="c-cat">Category</label>
+          <select id="c-cat" name="category" required>
+            {% for cat in categories %}
+              <option value="{{ cat.id }}">{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="c-price">Price ($)</label>
+          <input id="c-price" type="number" step="0.01" min="0" name="price" value="29.99" required>
+        </div>
+      </div>
+      <div style="margin-bottom:0.75rem;">
+        <label for="c-desc">Description</label>
+        <textarea id="c-desc" name="description" rows="3" required></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">Create Draft Course</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0;">Add Lesson to Course</h2>
+    {% if my_courses %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_lesson">
+        <div style="margin-bottom:0.75rem;">
+          <label for="l-course">Course</label>
+          <select id="l-course" name="course_slug" required>
+            {% for c in my_courses %}
+              <option value="{{ c.slug }}">{{ c.title }} ({{ c.status }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
+          <div>
+            <label for="l-title">Lesson Title</label>
+            <input id="l-title" type="text" name="title" required>
+          </div>
+          <div>
+            <label for="l-order">Order</label>
+            <input id="l-order" type="number" min="1" name="order" value="1" required>
+          </div>
+          <div>
+            <label for="l-dur">Minutes</label>
+            <input id="l-dur" type="number" min="1" name="duration_minutes" value="15" required>
+          </div>
+        </div>
+        <div style="margin-bottom:0.75rem;">
+          <label for="l-content">Content</label>
+          <textarea id="l-content" name="content" rows="2"></textarea>
+        </div>
+        <div style="margin-bottom:0.75rem;">
+          <label style="display:flex; align-items:center; gap:0.4rem;">
+            <input type="checkbox" name="is_free_preview" style="width:auto;"> Free Preview Lesson
+          </label>
+        </div>
+        <button type="submit" class="btn btn-success">Add Lesson</button>
+      </form>
+    {% else %}
+      <p style="color:var(--muted);">Create a draft course first before adding lessons.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0;">My Courses ({{ my_courses|length }})</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Category</th>
+        <th>Price</th>
+        <th>Lessons</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in my_courses %}
+        <tr>
+          <td><a href="{% url 'marketplace-detail' c.slug %}">{{ c.title }}</a></td>
+          <td>{{ c.category.name }}</td>
+          <td>${{ c.price }}</td>
+          <td>{{ c.lessons.count }}</td>
+          <td><span class="badge badge-{{ c.status }}">{{ c.status }}</span></td>
+          <td>
+            {% if c.status == 'draft' %}
+              <form method="post" style="display:inline;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="submit_review">
+                <input type="hidden" name="course_slug" value="{{ c.slug }}">
+                <button type="submit" class="btn btn-primary" style="padding:0.35rem 0.7rem; font-size:0.82rem;">Submit for Review</button>
+              </form>
+            {% else %}
+              <span style="color:var(--muted); font-size:0.85rem;">—</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6">You haven't created any courses yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+

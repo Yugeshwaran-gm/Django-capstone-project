@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Developer &amp; API Overview — CourseMarket{% endblock %}
+{% block extra_head %}
+<style>
+  .dev-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+  .dev-card { display: block; padding: 1.25rem; border: 1px solid var(--border); border-radius: 10px; text-decoration: none; color: inherit; background: #fff; transition: border-color 0.15s, transform 0.15s; }
+  .dev-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+  .dev-card h3 { margin: 0 0 0.45rem; color: var(--primary); font-size: 1.05rem; }
+  .dev-card p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1 style="margin-top:0;">Developer &amp; API Overview</h1>
+  <p style="color:var(--muted);">Production-ready online course marketplace powered by Django, DRF, PostgreSQL, Celery, and Redis.</p>
+  <div class="dev-grid">
+    <a class="dev-card" href="/api/docs/">
+      <h3>Swagger API Docs</h3>
+      <p>Interactive OpenAPI 3 documentation &amp; endpoint explorer.</p>
+    </a>
+    <a class="dev-card" href="/api/redoc/">
+      <h3>ReDoc Reference</h3>
+      <p>Clean REST API reference documentation.</p>
+    </a>
+    <a class="dev-card" href="{% url 'analytics:staff-dashboard' %}">
+      <h3>Staff Dashboard</h3>
+      <p>Sales per day, top courses, and course moderation queue.</p>
+    </a>
+    <a class="dev-card" href="{% url 'analytics:staff-users' %}">
+      <h3>RBAC User Management</h3>
+      <p>Create users, assign roles, and manage access permissions.</p>
+    </a>
+    <a class="dev-card" href="/admin/">
+      <h3>Django Admin</h3>
+      <p>Full moderation and marketplace administration.</p>
+    </a>
+    <a class="dev-card" href="/api/v1/courses/">
+      <h3>Courses API</h3>
+      <p>Browse published courses, filter, and full-text search.</p>
+    </a>
+    <a class="dev-card" href="/health/">
+      <h3>Health Check</h3>
+      <p>PostgreSQL and Redis connectivity status.</p>
+    </a>
+  </div>
+</div>
+{% endblock %}

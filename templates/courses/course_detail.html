@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}{{ course.title }} — CourseMarket{% endblock %}
+{% block content %}
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:start; flex-wrap:wrap; gap:1rem;">
+    <div>
+      <span class="badge badge-{{ course.status }}">{{ course.status }}</span>
+      <span style="color:var(--muted); font-size:0.9rem; margin-left:0.5rem;">{{ course.category.name }} · By {{ course.instructor.email }}</span>
+      <h1 style="margin:0.5rem 0;">{{ course.title }}</h1>
+      <p style="color:var(--muted); margin:0 0 0.75rem;">{{ course.subtitle }}</p>
+      <p style="margin:0;">{{ course.description }}</p>
+    </div>
+    <div style="min-width:220px; text-align:right;">
+      <div style="font-size:1.75rem; font-weight:700; margin-bottom:0.75rem;">${{ course.price }}</div>
+      {% if is_enrolled %}
+        <span class="badge badge-published" style="font-size:0.9rem; padding:0.4rem 0.9rem;">Enrolled</span>
+      {% elif course.instructor_id == request.user.id %}
+        <span class="badge badge-draft" style="font-size:0.85rem; padding:0.4rem 0.9rem;">Your Course</span>
+      {% elif course.status == 'published' %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="purchase">
+          <button type="submit" class="btn btn-success" style="width:100%;">Purchase &amp; Enrol</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0;">Lessons ({{ course.lessons.count }})</h2>
+  {% for lesson in course.lessons.all %}
+    <div style="padding:0.9rem 0; border-bottom:1px solid var(--border);">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>{{ lesson.order }}. {{ lesson.title }}</strong>
+        <span style="color:var(--muted); font-size:0.85rem;">
+          {{ lesson.duration_minutes }} min
+          {% if lesson.is_free_preview %}<span class="badge badge-published">Free Preview</span>{% endif %}
+        </span>
+      </div>
+      {% if has_full_access or lesson.is_free_preview %}
+        <p style="margin:0.5rem 0 0; color:#334155;">{{ lesson.content }}</p>
+        {% if lesson.video_url %}
+          <small style="color:var(--primary);">Video: {{ lesson.video_url }}</small>
+        {% endif %}
+      {% else %}
+        <p style="margin:0.4rem 0 0; color:var(--muted); font-style:italic;">Enrol in this course to unlock full lesson content.</p>
+      {% endif %}
+    </div>
+  {% empty %}
+    <p style="color:var(--muted);">No lessons added yet.</p>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0;">Student Reviews ({{ reviews|length }})</h2>
+  {% if is_enrolled %}
+    <form method="post" style="background:#f8fafc; padding:1rem; border-radius:10px; border:1px solid var(--border); margin-bottom:1.25rem;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="review">
+      <h3 style="margin-top:0;">{% if existing_review %}Update Your Review{% else %}Write a Review{% endif %}</h3>
+      <div style="display:grid; grid-template-columns:120px 1fr; gap:0.75rem; margin-bottom:0.75rem;">
+        <div>
+          <label for="rating">Rating (1-5)</label>
+          <select id="rating" name="rating">
+            {% for r in "54321" %}
+              <option value="{{ r }}" {% if existing_review and existing_review.rating|stringformat:"s" == r %}selected{% endif %}>{{ r }} Stars</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="rev-title">Title</label>
+          <input id="rev-title" type="text" name="title" value="{{ existing_review.title|default:'' }}" required>
+        </div>
+      </div>
+      <div style="margin-bottom:0.75rem;">
+        <label for="rev-comment">Comment</label>
+        <textarea id="rev-comment" name="comment" rows="3" required>{{ existing_review.comment|default:'' }}</textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">{% if existing_review %}Update Review{% else %}Submit Review{% endif %}</button>
+    </form>
+  {% endif %}
+
+  {% for rev in reviews %}
+    <div style="padding:0.75rem 0; border-bottom:1px solid var(--border);">
+      <strong>★ {{ rev.rating }}/5 — {{ rev.title }}</strong>
+      <span style="color:var(--muted); font-size:0.85rem; margin-left:0.5rem;">by {{ rev.student.username }}</span>
+      <p style="margin:0.35rem 0 0;">{{ rev.comment }}</p>
+    </div>
+  {% empty %}
+    <p style="color:var(--muted);">No reviews yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}
+

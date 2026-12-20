@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Staff Dashboard — CourseMarket{% endblock %}
+{% block extra_head %}
+<style>
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  .kpi { background: #fff; padding: 1.25rem; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 1px 4px rgba(15,23,42,0.05); }
+  .kpi .label { font-size: 0.82rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi .value { font-size: 1.75rem; font-weight: 700; margin-top: 0.35rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; flex-wrap:wrap; gap:1rem;">
+  <h1 style="margin:0;">Staff Analytics &amp; Moderation</h1>
+  <div style="display:flex; gap:0.75rem;">
+    <a class="btn btn-primary" href="{% url 'analytics:staff-users' %}">Manage Users &amp; RBAC</a>
+    <a class="btn btn-outline" href="/admin/">Django Admin</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi">
+    <div class="label">Total Revenue</div>
+    <div class="value">${{ total_revenue }}</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Paid Orders</div>
+    <div class="value">{{ total_paid_orders }}</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Enrollments</div>
+    <div class="value">{{ total_enrollments }}</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Published Courses</div>
+    <div class="value">{{ total_published_courses }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0;">Moderation Queue ({{ pending_review_courses|length }} Pending)</h2>
+  {% if pending_review_courses %}
+    <table>
+      <thead>
+        <tr>
+          <th>Course</th>
+          <th>Instructor</th>
+          <th>Category</th>
+          <th>Price</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for course in pending_review_courses %}
+          <tr>
+            <td>{{ course.title }}</td>
+            <td>{{ course.instructor.email }}</td>
+            <td>{{ course.category.name }}</td>
+            <td>${{ course.price }}</td>
+            <td>
+              <form method="post" action="{% url 'analytics:staff-moderate' course.slug %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" name="action" value="approve" class="btn btn-success" style="padding:0.35rem 0.7rem; font-size:0.82rem;">Approve</button>
+                <button type="submit" name="action" value="reject" class="btn btn-danger" style="padding:0.35rem 0.7rem; font-size:0.82rem; margin-left:0.3rem;">Reject to Draft</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p style="color:var(--muted);">No courses pending review.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0;">Top Courses</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Instructor</th>
+        <th>Category</th>
+        <th>Sales</th>
+        <th>Revenue</th>
+        <th>Avg Rating</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for course in top_courses %}
+        <tr>
+          <td>{{ course.title }}</td>
+          <td>{{ course.instructor.username }}</td>
+          <td>{{ course.category.name }}</td>
+          <td>{{ course.sales_count }}</td>
+          <td>${{ course.revenue }}</td>
+          <td>{{ course.average_rating|floatformat:2 }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6">No published courses yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0;">Sales Per Day (Last 30 Days)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Paid Orders</th>
+        <th>Revenue</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in sales_per_day %}
+        <tr>
+          <td>{{ row.day }}</td>
+          <td>{{ row.orders_count }}</td>
+          <td>${{ row.revenue }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="3">No paid orders in the last 30 days.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
