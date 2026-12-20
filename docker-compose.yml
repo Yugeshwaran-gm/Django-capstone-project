@@ -1,3 +1,26 @@
+x-app-env: &app-env
+  DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-config.settings.local}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-change-me-in-production-use-a-long-random-string}
+  DJANGO_DEBUG: ${DJANGO_DEBUG:-True}
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,0.0.0.0,web,nginx}
+  POSTGRES_DB: ${POSTGRES_DB:-coursemarket}
+  POSTGRES_USER: ${POSTGRES_USER:-coursemarket}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-coursemarket_secret}
+  POSTGRES_HOST: ${POSTGRES_HOST:-db}
+  POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+  REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+  CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/1}
+  CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/2}
+  PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-whsec_dev_secret_change_in_production}
+  USE_S3_STORAGE: ${USE_S3_STORAGE:-True}
+  AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-minioadmin}
+  AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-minioadmin123}
+  AWS_STORAGE_BUCKET_NAME: ${AWS_STORAGE_BUCKET_NAME:-coursemarket-media}
+  AWS_S3_ENDPOINT_URL: ${AWS_S3_ENDPOINT_URL:-http://minio:9000}
+  AWS_S3_REGION_NAME: ${AWS_S3_REGION_NAME:-us-east-1}
+  EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
+  DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-noreply@coursemarket.local}
+
 services:
   db:
     image: postgres:16-alpine
@@ -41,8 +64,10 @@ services:
     build: .
     image: coursemarket:latest
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
+      <<: *app-env
       RUN_MIGRATIONS: "true"
       SEED_DEMO_DATA: "true"
     depends_on:
@@ -63,8 +88,10 @@ services:
   worker:
     image: coursemarket:latest
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
+      <<: *app-env
       RUN_MIGRATIONS: "false"
     command: celery -A config worker -l INFO --concurrency=2
     depends_on:
@@ -76,8 +103,10 @@ services:
   beat:
     image: coursemarket:latest
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
+      <<: *app-env
       RUN_MIGRATIONS: "false"
     command: celery -A config beat -l INFO
     depends_on:
@@ -89,8 +118,10 @@ services:
   flower:
     image: coursemarket:latest
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
+      <<: *app-env
       RUN_MIGRATIONS: "false"
     command: celery -A config flower --port=5555
     ports:
